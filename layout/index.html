@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Components and layout · KD401B Interaction Design: Graphical User Interfaces</title>
+<link rel="stylesheet" href="../shared/pane/tokens/tokens.css">
+<link rel="stylesheet" href="../shared/pane/components/bundle.css">
+<link rel="stylesheet" href="../shared/deck.css">
+<style>
+/* styles used only by this lecture: layout only, colours and sizes from Pane tokens.
+   Exception: the spacing, Flexbox and Grid demos set literal pixel sizes, because those values are what
+   the slide teaches. Icons are inline SVG in the style of Lucide (ISC licence), drawn with currentColor. */
+
+/* on plum and teal slide grounds, ink-muted lacks contrast: muted labels take the slide's text colour */
+.pn-slide--plum :is(.muted,.lbl,.toggle-state),.pn-slide--teal :is(.muted,.lbl,.toggle-state){color:inherit}
+.pn-slide--plum .pn-card li::marker,.pn-slide--teal .pn-card li::marker{color:inherit}
+
+/* inline code in body text and cards */
+.pn-slide p code,.pn-slide li code,.pn-slide dd code,.pn-slide dt code,.pn-card__title code,.pn-slide .lead code{font-family:var(--font-mono);font-size:.9em}
+
+/* steps and checklists */
+.steps{margin:0;padding-left:1.2em;font-size:36px;line-height:52px}
+.steps li{margin-bottom:var(--space-3)}
+.steps li::marker{font-family:var(--font-display);font-weight:700}
+.steps code{font-family:var(--font-mono);font-size:32px}
+
+/* link cards */
+.linkcard{position:relative}
+.linkcard a{font-family:var(--font-display);font-weight:600;font-size:44px;line-height:52px}
+.linkcard a::after{content:"";position:absolute;inset:0}
+.linkcard p{margin-top:var(--space-2)}
+.linkcard a:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+
+/* small labels */
+.lbl{font:500 28px/38px var(--font-display);color:var(--ink-muted);margin:0}
+.lbl code{font-family:var(--font-mono);font-size:28px}
+.demo2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-7);align-items:start}
+.demo2b{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--space-7);align-items:start}
+
+/* a plain page that holds a live sample */
+.page{background:var(--surface-100);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-pane-md);padding:var(--space-5) var(--space-6)}
+
+/* code that changes with the demo */
+.fx-code{font:400 28px/40px var(--font-mono);margin:0;white-space:pre;background:var(--surface-300);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4)}
+.fx-code .hl{background:var(--plum-tint);outline:3px solid var(--ink);outline-offset:-1px;font-weight:700}
+
+/* on/off switches, as in earlier decks */
+.toggle{display:flex;align-items:center;gap:var(--space-4);background:none;border:0;padding:var(--space-1) 0;color:inherit;font:500 36px/44px var(--font-display);cursor:pointer;min-height:var(--target-min);text-align:left}
+.toggle-track{flex:none;width:96px;height:52px;box-sizing:border-box;border-radius:var(--radius-full);border:var(--border-width) solid var(--border-control);background:var(--surface-300);position:relative}
+.toggle-thumb{position:absolute;top:4px;left:4px;width:40px;height:40px;border-radius:var(--radius-full);background:var(--ink-muted);transition:left .15s}
+.toggle[aria-checked="true"] .toggle-track{background:var(--plum);border-color:var(--ink)}
+.toggle[aria-checked="true"] .toggle-thumb{left:48px;background:var(--on-plum)}
+.toggle-state{font-family:var(--font-mono);font-weight:400;font-size:28px;color:var(--ink-muted);min-width:3ch}
+.toggle:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+@media (prefers-reduced-motion:reduce){.toggle-thumb{transition:none}}
+
+/* sliders, as in earlier decks */
+.slider label{display:flex;justify-content:space-between;gap:var(--space-4);font:500 32px/40px var(--font-display);margin-bottom:var(--space-2)}
+.slider code{font-family:var(--font-mono);font-weight:400}
+.slider output{font-family:var(--font-mono);font-weight:400}
+.slider input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;margin:0;background:transparent;cursor:pointer}
+.slider input::-webkit-slider-runnable-track{height:24px;box-sizing:border-box;border:2px solid var(--ink);border-radius:var(--radius-sm);background:var(--surface-300)}
+.slider input::-moz-range-track{height:20px;border:2px solid var(--ink);border-radius:var(--radius-sm);background:var(--surface-300)}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:48px;margin-top:-14px;box-sizing:border-box;border:3px solid var(--ink);border-radius:var(--radius-sm);background:var(--plum);box-shadow:0 0 0 2px var(--surface-100)}
+.slider input::-moz-range-thumb{width:16px;height:42px;border:3px solid var(--ink);border-radius:var(--radius-sm);background:var(--plum);box-shadow:0 0 0 2px var(--surface-100)}
+.slider input:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.sliders{display:flex;flex-direction:column;gap:var(--space-3)}
+
+/* segmented choice */
+.seg{display:flex;flex-direction:column;gap:var(--space-2)}
+.seg-choice{display:flex;gap:var(--space-3);flex-wrap:wrap}
+.seg-choice .pn-btn{font-family:var(--font-mono);font-size:28px;line-height:36px;padding:var(--space-2) var(--space-4)}
+.seg-choice .pn-btn[aria-pressed="true"]{background:var(--ink);color:var(--surface-100)}
+
+/* icons: inline SVG that follows the text colour */
+.ic{display:inline-block;width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
+
+/* ---------- the chip, as students built it last week ---------- */
+.chip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);box-sizing:border-box;font:500 30px/38px var(--font-display);padding:var(--space-2) var(--space-4);border:2px solid var(--border-control);border-radius:var(--radius-full);background:var(--surface-200);color:var(--ink);cursor:pointer;user-select:none;white-space:nowrap}
+.chip .tick{display:none}
+button.chip[aria-pressed="true"],.chip.is-selected{background:var(--ink);color:var(--surface-100);border-color:var(--ink);font-weight:700}
+button.chip[aria-pressed="true"] .tick,.chip.is-selected .tick{display:inline-block}
+button.chip:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.chiprow{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+
+/* ---------- Figure 1: the homepage from Thursday (a drawing of a Figma frame) ---------- */
+.home{background:var(--surface-300);color:var(--ink);padding:var(--space-5)}
+.home .frame{background:var(--surface-100);border:2px solid var(--ink);display:flex;flex-direction:column}
+.home .fname{font:500 28px/36px var(--font-display);color:var(--ink-muted);margin:0 0 var(--space-2)}
+.home .hd{display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) var(--space-4);border-bottom:2px solid var(--ink)}
+.home .logo{font:700 30px/38px var(--font-display)}
+.home .nv{display:flex;gap:var(--space-4);font:500 28px/36px var(--font-display)}
+.home .bd{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4)}
+.home .h{font:700 30px/38px var(--font-display);margin:0}
+.home .mchips{display:flex;gap:var(--space-2)}
+.home .mchip{font:500 28px/34px var(--font-display);border:2px solid var(--ink);border-radius:var(--radius-full);padding:0 var(--space-3)}
+.home .mchip.on{background:var(--ink);color:var(--surface-100)}
+.home .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3)}
+.home .mcard{height:56px;border:2px solid var(--ink);border-radius:var(--radius-sm);background:var(--surface-200)}
+.home .mform{display:flex;gap:var(--space-3)}
+.home .minput{flex:1;height:52px;border:2px solid var(--border-control);border-radius:var(--radius-md);background:var(--surface-200)}
+.home .mbtn{font:600 28px/36px var(--font-display);background:var(--plum);color:var(--on-plum);border:2px solid var(--ink);border-radius:var(--radius-md);padding:var(--space-2) var(--space-4)}
+
+/* ---------- From Figma to CSS: a drawing of the auto layout panel ---------- */
+.fig2css{display:grid;grid-template-columns:600px 1fr;gap:var(--space-7);align-items:start}
+.figpanel{background:var(--surface-200);color:var(--ink);border:2px solid var(--ink);box-shadow:var(--shadow-pane-md);padding:var(--space-4)}
+.figpanel h3{font:600 30px/38px var(--font-display);margin:0 0 var(--space-3)}
+.figpanel ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-2)}
+.figrow{display:flex;justify-content:space-between;align-items:center;gap:var(--space-4);width:100%;min-height:var(--target-min);box-sizing:border-box;background:var(--surface-100);color:var(--ink);border:2px solid var(--border-control);border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3);font:500 30px/38px var(--font-display);cursor:pointer;text-align:left}
+.figrow span:last-child{font-family:var(--font-mono);font-weight:400;font-size:28px}
+.figrow[aria-pressed="true"]{background:var(--plum-tint);border-color:var(--ink);font-weight:700}
+.figrow:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.chipstage{display:flex;justify-content:center;padding:var(--space-5);background:var(--surface-100);border:2px dashed var(--border-control);margin-top:var(--space-4)}
+
+/* ---------- Tokens demo ---------- */
+.tk{display:flex;flex-direction:column;gap:var(--tk-space)}
+.tk .tchips{display:flex;flex-wrap:wrap;gap:calc(var(--tk-space) / 2)}
+.tk .tchip{font:500 30px/38px var(--font-display);padding:calc(var(--tk-space) / 3) var(--tk-space);border:2px solid var(--ink);border-radius:var(--tk-radius);background:var(--surface-200);color:var(--ink)}
+.tk .tchip.on{background:var(--tk-accent);color:var(--tk-on-accent);font-weight:700}
+.tk .tcard{border:2px solid var(--ink);border-radius:var(--tk-radius);background:var(--surface-200);padding:var(--tk-space);display:flex;flex-direction:column;gap:calc(var(--tk-space) / 2)}
+.tk .tcard b{font:700 32px/40px var(--font-display)}
+.tk .tbtn{align-self:flex-start;font:600 30px/38px var(--font-display);padding:calc(var(--tk-space) / 3) var(--tk-space);border:2px solid var(--ink);border-radius:var(--tk-radius);background:var(--tk-accent);color:var(--tk-on-accent)}
+
+/* ---------- Margin or gap ---------- */
+.mg-box{background:var(--pink-tint);border:3px dashed var(--ink);display:flex;flex-direction:column}
+.mg-item{background:var(--surface-200);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);font:600 30px/38px var(--font-display)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-5);margin:var(--space-4) 0 0;padding:0;list-style:none;font:500 28px/36px var(--font-display)}
+.legend li{display:flex;gap:var(--space-2);align-items:center}
+.legend i{display:inline-block;width:32px;height:32px;border:2px solid var(--ink)}
+.legend .sp{background:var(--pink-tint);border-style:dashed}.legend .it{background:var(--surface-200)}
+
+/* ---------- Header with Flexbox ---------- */
+.hdr{display:flex;background:var(--surface-200);color:var(--ink);border:3px dashed var(--ink);min-height:180px;padding:var(--space-3)}
+.hdr .logo{font:700 40px/48px var(--font-display);padding:var(--space-4) var(--space-4);background:var(--plum-tint);border:2px solid var(--ink)}
+.hdr ul{display:flex;gap:var(--space-4);list-style:none;margin:0;padding:var(--space-2) var(--space-3);background:var(--teal-tint);border:2px solid var(--ink)}
+.hdr a{color:inherit;font:500 30px/38px var(--font-display)}
+
+/* ---------- flex: 1 ---------- */
+.grow{display:flex;gap:var(--space-3);align-items:flex-end;background:var(--surface-200);border:3px dashed var(--ink);padding:var(--space-3)}
+.grow .field{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+.grow label{font:600 30px/38px var(--font-display);color:var(--ink)}
+.grow input{box-sizing:border-box;width:100%;min-height:60px;font:400 28px/38px var(--font-display);padding:var(--space-1) var(--space-3);background:var(--surface-100);color:var(--ink);border:2px solid var(--border-control);border-radius:var(--radius-md)}
+.grow input:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.grow .pn-btn{font-size:28px;line-height:36px;padding:var(--space-3) var(--space-5);min-height:60px;flex:none}
+
+/* ---------- Nesting ---------- */
+.nest{display:flex;flex-direction:column;gap:var(--space-3);background:var(--surface-200);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:var(--space-4);width:620px}
+.nest .img{height:200px;background:var(--surface-300);border:2px solid var(--ink);border-radius:var(--radius-sm)}
+.nest h3{font:700 36px/44px var(--font-display);margin:0}
+.nest p{font:400 28px/38px var(--font-text);margin:0}
+.nest .foot{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3)}
+.nest .tg{font:500 28px/34px var(--font-mono);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:0 var(--space-2)}
+.nest a{color:var(--link);font:600 28px/36px var(--font-display)}
+.nest.show{outline:4px dashed var(--plum);outline-offset:8px}
+.nest.show .foot{outline:4px dashed var(--teal);outline-offset:6px}
+
+/* ---------- Grid ---------- */
+.gridwrap{display:flex;flex-direction:column;gap:var(--space-4)}
+.gctl{display:grid;grid-template-columns:1fr auto;gap:var(--space-6);align-items:end}
+.gcount{font:600 36px/44px var(--font-display);margin:0;padding-bottom:var(--space-1)}
+.gbox{display:grid;gap:24px;background:var(--surface-200);border:3px dashed var(--ink);padding:var(--space-3);box-sizing:content-box}
+.gcard{background:var(--surface-100);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-1)}
+.gcard b{font:600 30px/38px var(--font-display)}
+.gcard span{font:400 28px/34px var(--font-mono);color:var(--ink-muted)}
+.parts{display:grid;grid-template-columns:auto 1fr;gap:var(--space-3) var(--space-6);margin:0;font-size:36px;line-height:48px}
+.parts dt{font-family:var(--font-mono);font-size:32px;font-weight:700;white-space:nowrap}
+.parts dd{margin:0}
+
+/* ---------- Focus styles and order ---------- */
+.fv .pn-btn,.fv .chip{font-size:30px;line-height:38px}
+.fv .pn-btn{padding:var(--space-3) var(--space-5)}
+.fv.none :is(button,a):focus,.fv.none :is(button,a):focus-visible{outline:none}
+.fv.own :is(button,a):focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.fv .row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.fv{display:flex;flex-direction:column;gap:var(--space-5)}
+.ord ul{display:flex;gap:var(--space-3);list-style:none;margin:0;padding:var(--space-3);background:var(--surface-200);border:3px dashed var(--ink)}
+.ord a{display:flex;align-items:center;gap:var(--space-2);color:var(--ink);font:500 32px/40px var(--font-display);padding:var(--space-2) var(--space-3);border:2px solid var(--ink);border-radius:var(--radius-sm);background:var(--surface-100);text-decoration:none}
+.ord a:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.ord .num{font:700 28px/1 var(--font-mono);background:var(--ink);color:var(--surface-100);border-radius:var(--radius-full);min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center}
+.focusline{font:500 32px/44px var(--font-display);margin:0}
+kbd{font:400 30px/40px var(--font-mono);background:var(--surface-300);color:var(--ink);border:2px solid var(--ink);border-radius:var(--radius-sm);padding:0 var(--space-2)}
+</style>
+</head>
+<body data-lecture="layout" data-home="../">
+<main id="stage"><div id="deck"></div></main>
+
+<script src="../shared/pane/vendor/react.production.min.js"></script>
+<script src="../shared/pane/vendor/react-dom.production.min.js"></script>
+<script src="../shared/pane/components/bundle.js"></script>
+<script src="../shared/deck.js"></script>
+<script>
+(function(){
+"use strict";
+var P=window.Pane,h=React.createElement,useState=React.useState;
+var FOOT="KD401B · Components and layout";
+var CANVAS_EX="https://mau.instructure.com/courses/22861/pages/exercise-components-+-layout-in-html-+-css";
+
+function card(title,body,tone){return h(P.Card,{title:title,tone:tone||"paper"},body)}
+function solid(title,body,fill){return h(P.Card,{title:title,className:"fill-"+fill},body)}
+function p(t,cls){return h("p",cls?{className:cls}:null,t)}
+function c(t){return h("code",null,t)}
+function code(label,text){return h(P.CodeBlock,{size:"slide",label:label},text)}
+function link(href,text){return h("a",{className:"pn-link",href:href,target:"_blank",rel:"noopener"},text)}
+function stop(e){e.preventDefault()}
+
+/* a viewer's demo settings survive a reload (Deck.store, this lecture only) */
+function useSaved(key,init){
+  var s=useState(function(){try{var v=JSON.parse(Deck.store.get(key));return v==null?init:v}catch(e){return init}});
+  return [s[0],function(v){s[1](v);Deck.store.set(key,JSON.stringify(v))}];
+}
+function Slider(props){
+  var id="sl-"+props.id;
+  return h("div",{className:"slider"},
+    h("label",{htmlFor:id},h("span",null,props.label),h("output",{htmlFor:id},props.value+(props.unit||""))),
+    h("input",{id:id,type:"range",min:props.min,max:props.max,step:props.step||1,value:props.value,
+      onChange:function(e){props.set(+e.target.value)}}));
+}
+function Toggle(props){
+  return h("button",{type:"button",role:"switch","aria-checked":props.on?"true":"false",className:"toggle",onClick:function(){props.set(!props.on)}},
+    h("span",{className:"toggle-track","aria-hidden":"true"},h("span",{className:"toggle-thumb"})),
+    h("span",null,props.label),
+    h("span",{className:"toggle-state","aria-hidden":"true"},props.on?"On":"Off"));
+}
+function Seg(props){
+  return h("div",{className:"seg"},
+    props.title?h("p",{className:"lbl"},props.title):null,
+    h("div",{className:"seg-choice",role:"group","aria-label":props.label},props.options.map(function(o){
+      return h("button",{key:o,type:"button",className:"pn-btn pn-btn--secondary","aria-pressed":props.value===o?"true":"false",onClick:function(){props.set(o)}},o)})));
+}
+/* code with some lines highlighted: lines is an array of strings, hl a list of line indexes */
+function Code(props){
+  return h("pre",{className:"fx-code"},props.lines.map(function(l,i){
+    return h(React.Fragment,{key:i},(props.hl||[]).indexOf(i)>=0?h("span",{className:"hl"},l):l,i<props.lines.length-1?"\n":null)}));
+}
+
+/* ---------- icons (Lucide-style outlines, 24×24, stroke = currentColor) ---------- */
+var ICONS={
+  check:[["path",{d:"M20 6 9 17l-5-5"}]],
+  code:[["path",{d:"m16 18 6-6-6-6"}],["path",{d:"m8 6-6 6 6 6"}]],
+  pen:[["path",{d:"M12 20h9"}],["path",{d:"M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"}]],
+  layout:[["rect",{x:3,y:3,width:18,height:18,rx:2}],["path",{d:"M3 9h18"}],["path",{d:"M9 21V9"}]]
+};
+function Icon(props){
+  return h("svg",{className:"ic"+(props.className?" "+props.className:""),viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",focusable:"false"},
+    ICONS[props.name].map(function(e,i){return h(e[0],Object.assign({key:i},e[1]))}));
+}
+
+/* ---------- Figure 1: the homepage from Thursday ---------- */
+function HomeDesign(){
+  return h("div",{className:"home",role:"img","aria-label":"A Figma frame of a portfolio homepage. A header with the name on the left and the links Work, About and Contact on the right. Below: the heading Projects, a row of chips (UX selected, Illustration, Code), a grid of six project cards in three columns, and a contact row with an email field and a Send button."},
+    p("Homepage · desktop","fname"),
+    h("div",{className:"frame"},
+      h("div",{className:"hd"},h("span",{className:"logo"},"Your name"),h("span",{className:"nv"},h("span",null,"Work"),h("span",null,"About"),h("span",null,"Contact"))),
+      h("div",{className:"bd"},
+        p("Projects","h"),
+        h("div",{className:"mchips"},h("span",{className:"mchip on"},"UX"),h("span",{className:"mchip"},"Illustration"),h("span",{className:"mchip"},"Code")),
+        h("div",{className:"mgrid"},[1,2,3,4,5,6].map(function(i){return h("div",{key:i,className:"mcard"})})),
+        h("div",{className:"mform"},h("div",{className:"minput"}),h("span",{className:"mbtn"},"Send")))));
+}
+
+/* ---------- From Figma to CSS ---------- */
+var FIG=[
+  {id:"dir",label:"Direction",value:"Horizontal",line:2},
+  {id:"gap",label:"Spacing between",value:"8",line:3},
+  {id:"pad",label:"Padding",value:"8, 16",line:4},
+  {id:"align",label:"Alignment",value:"Centre left",line:5},
+  {id:"rad",label:"Corner radius",value:"999",line:6}
+];
+var CHIP_CSS=[".chip {","  display: flex;","  flex-direction: row;","  gap: 0.5rem;","  padding: 0.5rem 1rem;","  align-items: center;","  border-radius: 999px;","}"];
+function FigmaToCss(){
+  var sel=useSaved("f2c",null);
+  var row=FIG.filter(function(f){return f.id===sel[0]})[0];
+  return h("div",{className:"wide fig2css"},
+    h("div",null,
+      h("div",{className:"figpanel"},
+        h("h3",null,"Auto layout · Chip"),
+        h("ul",null,FIG.map(function(f){
+          return h("li",{key:f.id},h("button",{type:"button",className:"figrow","aria-pressed":sel[0]===f.id?"true":"false",
+            onClick:function(){sel[1](sel[0]===f.id?null:f.id)}},h("span",null,f.label),h("span",null,f.value)))}))),
+      h("div",{className:"chipstage"},h("span",{className:"chip"},h(Icon,{name:"layout"}),"UX"))),
+    h("div",{className:"stack"},
+      h(Code,{lines:CHIP_CSS,hl:row?(row.id==="dir"?[1,2]:[row.line]):[]}),
+      p(row?"In Figma: "+row.label.toLowerCase()+". In CSS: the highlighted line.":"Click a setting in the panel to find its line.","lbl")));
+}
+
+/* ---------- Variants become states ---------- */
+function VariantDemo(){
+  var on=useSaved("variant-on",["ux"]);
+  var cats=[["ux","UX","layout"],["illustration","Illustration","pen"],["code","Code","code"]];
+  return h("div",{className:"chiprow",role:"group","aria-label":"Show projects"},cats.map(function(ct){
+    var pressed=on[0].indexOf(ct[0])>=0;
+    return h("button",{key:ct[0],type:"button",className:"chip","aria-pressed":pressed?"true":"false",
+      onClick:function(){on[1](pressed?on[0].filter(function(x){return x!==ct[0]}):on[0].concat([ct[0]]))}},
+      h(Icon,{name:"check",className:"tick"}),h(Icon,{name:ct[2]}),ct[1])}));
+}
+
+/* ---------- Tokens: define once, use everywhere ---------- */
+var PAIRS={"plum":["var(--plum)","var(--on-plum)"],"teal":["var(--teal)","var(--on-teal)"],"ink":["var(--ink)","var(--surface-100)"]};
+function TokensDemo(){
+  var sp=useSaved("tk-space",24),rd=useSaved("tk-radius",8),ac=useSaved("tk-accent","plum");
+  var pair=PAIRS[ac[0]];
+  var style={"--tk-space":sp[0]+"px","--tk-radius":rd[0]+"px","--tk-accent":pair[0],"--tk-on-accent":pair[1]};
+  return h("div",{className:"wide demo2"},
+    h("div",{className:"page tk",style:style},
+      h("div",{className:"tchips"},h("span",{className:"tchip on"},"UX"),h("span",{className:"tchip"},"Illustration"),h("span",{className:"tchip"},"Code")),
+      h("div",{className:"tcard"},h("b",null,"Bus app"),h("span",null,"A ticket app for regular travellers."),h("span",{className:"tbtn"},"Read more"))),
+    h("div",{className:"stack"},
+      h("div",{className:"sliders"},
+        h(Slider,{id:"tks",label:c("--space"),min:8,max:40,step:4,value:sp[0],set:sp[1],unit:"px"}),
+        h(Slider,{id:"tkr",label:c("--radius"),min:0,max:32,step:4,value:rd[0],set:rd[1],unit:"px"})),
+      h(Seg,{title:[c("--accent"),", ",c("--on-accent"),": a pair"],label:"Accent pair",options:["plum","teal","ink"],value:ac[0],set:ac[1]}),
+      h(Code,{lines:[":root {","  --space: "+sp[0]+"px;","  --radius: "+rd[0]+"px;","  --accent: var(--"+ac[0]+");","  --on-accent: var(--on-"+ac[0]+");","}"],hl:[3,4]})));
+}
+
+/* ---------- Margin or gap ---------- */
+function MarginGap(){
+  var m=useSaved("mg-mode","margin");
+  var isGap=m[0]==="gap";
+  return h("div",{className:"wide demo2"},
+    h("div",null,
+      h("div",{className:"mg-box",style:isGap?{gap:"24px"}:null},
+        ["Header","Projects","Contact"].map(function(t){return h("div",{key:t,className:"mg-item",style:isGap?null:{marginBottom:"24px"}},t)})),
+      h("ul",{className:"legend"},h("li",null,h("i",{className:"sp"}),"space inside the container"),h("li",null,h("i",{className:"it"}),"item"))),
+    h("div",{className:"stack"},
+      h(Seg,{label:"Spacing method",options:["margin","gap"],value:m[0],set:m[1]}),
+      h(Code,{lines:isGap?[".stack {","  display: flex;","  flex-direction: column;","  gap: 24px;","}"]:[".stack > * {","  margin-bottom: 24px;","}","/* the last one too */"],hl:isGap?[3]:[1]}),
+      p(isGap?"Space only between items. Nothing left over at the end.":"Every item pushes away the next one, including the last, which pushes against nothing.","lbl")));
+}
+
+/* ---------- Header: justify-content and align-items ---------- */
+function HeaderDemo(){
+  var j=useSaved("hd-justify","flex-start"),a=useSaved("hd-align","stretch");
+  return h("div",{className:"wide stack"},
+    h("header",{className:"hdr",style:{justifyContent:j[0],alignItems:a[0]}},
+      h("span",{className:"logo"},"Your name"),
+      h("nav",{"aria-label":"Demo"},h("ul",{style:{height:a[0]==="stretch"?"100%":null,boxSizing:"border-box",alignItems:"center"}},
+        h("li",null,h("a",{href:"#",onClick:stop},"Work")),h("li",null,h("a",{href:"#",onClick:stop},"About")),h("li",null,h("a",{href:"#",onClick:stop},"Contact"))))),
+    h("div",{className:"demo2"},
+      h("div",{className:"stack"},
+        h(Seg,{title:"justify-content: along the row",label:"justify-content",options:["flex-start","center","space-between","flex-end"],value:j[0],set:j[1]}),
+        h(Seg,{title:"align-items: across the row",label:"align-items",options:["stretch","flex-start","center","flex-end"],value:a[0],set:a[1]})),
+      h(Code,{lines:["header {","  display: flex;","  justify-content: "+j[0]+";","  align-items: "+a[0]+";","}"],hl:[2,3]})));
+}
+
+/* ---------- A chip row that wraps ---------- */
+function WrapDemo(){
+  var w=useSaved("wrap-w",520),wr=useSaved("wrap-on",true);
+  var names=["UX","Illustration","Code","Motion","Research","Print"];
+  return h("div",{className:"wide demo2b"},
+    h("div",null,
+      h("div",{style:{width:w[0]+"px",border:"3px dashed var(--ink)",padding:"var(--space-3)",background:"var(--surface-200)",overflow:"hidden"}},
+        h("div",{className:"chiprow",style:{flexWrap:wr[0]?"wrap":"nowrap"}},names.map(function(n,i){return h("span",{key:n,className:"chip"+(i===0?" is-selected":"")},n)}))),
+      p("Dashed: the container. Drag the width as if you were resizing the window.","lbl")),
+    h("div",{className:"stack"},
+      h(Toggle,{label:"flex-wrap: wrap",on:wr[0],set:wr[1]}),
+      h(Slider,{id:"ww",label:"Container width",min:320,max:900,step:20,value:w[0],set:w[1],unit:"px"}),
+      h(Code,{lines:[".chips {","  display: flex;","  flex-wrap: "+(wr[0]?"wrap":"nowrap")+";","  gap: 0.75rem;","}"],hl:[2]})));
+}
+
+/* ---------- flex: 1 or a fixed width ---------- */
+function GrowDemo(){
+  var mode=useSaved("grow-mode","flex: 1"),w=useSaved("grow-w",900);
+  var fieldStyle=mode[0]==="flex: 1"?{flex:"1"}:mode[0]==="width: 300px"?{width:"300px",flex:"none"}:{flex:"none"};
+  var line=mode[0]==="none"?"  /* nothing set */":"  "+mode[0]+";";
+  return h("div",{className:"wide demo2b"},
+    h("div",{className:"stack"},
+      h("form",{className:"grow",style:{width:w[0]+"px"},onSubmit:stop},
+        h("div",{className:"field",style:fieldStyle},h("label",{htmlFor:"gr-email"},"Email"),h("input",{type:"email",id:"gr-email",name:"email"})),
+        h("button",{type:"submit",className:"pn-btn pn-btn--primary"},"Send")),
+      h(Slider,{id:"gw",label:"Container width",min:560,max:1000,step:20,value:w[0],set:w[1],unit:"px"})),
+    h("div",{className:"stack"},
+      h(Seg,{title:"On the field",label:"Field width",options:["none","flex: 1","width: 300px"],value:mode[0],set:mode[1]}),
+      h(Code,{lines:["form { display: flex; gap: 1rem; }","",".field {",line,"}"],hl:[3]})));
+}
+
+/* ---------- Nesting ---------- */
+function NestDemo(){
+  var on=useSaved("nest-show",true);
+  return h("div",{className:"wide demo2"},
+    h("article",{className:"nest"+(on[0]?" show":"")},
+      h("div",{className:"img",role:"img","aria-label":"Project image placeholder"}),
+      h("h3",null,"Bus app"),
+      p("A ticket app for regular travellers."),
+      h("div",{className:"foot"},h("span",{className:"tg"},"UX"),h("a",{href:"#",onClick:stop},"Read more"))),
+    h("div",{className:"stack"},
+      h(Toggle,{label:"Show the boxes",on:on[0],set:on[1]}),
+      on[0]?p("Outer dashes: the card, a column. Inner dashes: the footer, a row.","lbl"):null,
+      code("style.css",".card {\n  display: flex;\n  flex-direction: column;\n}\n.card-footer {\n  display: flex;\n  justify-content: space-between;\n}")));
+}
+
+/* ---------- CSS Grid: auto-fill and minmax ----------
+   The demo draws 16rem at slide scale (1rem = 24px here), so a card is never narrower than 384px. */
+var GRID_MIN=384,GRID_GAP=24;
+var PROJ=[["Bus app","ux"],["Zine covers","illustration"],["Colour picker","code"],["Library kiosk","ux"],["Plant labels","illustration"],["Reading mode","code"]];
+function GridDemo(){
+  var w=useSaved("grid-w",1260);
+  var cols=Math.max(1,Math.floor((w[0]+GRID_GAP)/(GRID_MIN+GRID_GAP)));
+  return h("div",{className:"wide gridwrap"},
+    h("div",{className:"gctl"},
+      h(Slider,{id:"gr",label:"Container width",min:800,max:1620,step:20,value:w[0],set:w[1],unit:"px"}),
+      h("p",{className:"gcount","aria-live":"polite"},cols+(cols===1?" column":" columns"))),
+    h("div",{className:"gbox",style:{width:w[0]+"px",gridTemplateColumns:"repeat(auto-fill, minmax("+GRID_MIN+"px, 1fr))",gap:GRID_GAP+"px"}},
+      PROJ.map(function(pr){return h("article",{key:pr[0],className:"gcard"},h("b",null,pr[0]),h("span",null,pr[1]))})),
+    h("pre",{className:"fx-code"},".projects {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));\n  gap: 1.5rem;\n}"));
+}
+
+/* ---------- Focus styles ---------- */
+function FocusDemo(){
+  var m=useSaved("fv-mode","none");
+  return h("div",{className:"wide demo2"},
+    h("div",{className:"page fv "+(m[0]==="none"?"none":"own")},
+      h("div",{className:"row",role:"group","aria-label":"Demo chips"},
+        h("button",{type:"button",className:"chip","aria-pressed":"true"},"UX"),
+        h("button",{type:"button",className:"chip","aria-pressed":"false"},"Illustration"),
+        h("button",{type:"button",className:"chip","aria-pressed":"false"},"Code")),
+      h("div",{className:"row"},h("button",{type:"button",className:"pn-btn pn-btn--primary"},"Send message"),h("a",{className:"pn-link",href:"#",onClick:stop},"Read more"))),
+    h("div",{className:"stack"},
+      h(Seg,{label:"Focus style",options:["none","own"],value:m[0],set:m[1]}),
+      h(Code,{lines:m[0]==="none"?["button:focus {","  outline: none;","}","/* and nothing in its place */"]:[".chip:focus-visible,",".btn:focus-visible {","  outline: 3px solid var(--focus);","  outline-offset: 3px;","}"],hl:m[0]==="none"?[1]:[2,3]}),
+      p([h("kbd",{key:"t"},"Tab")," through the page on the left with each setting."],"lbl")));
+}
+
+/* ---------- Visual order and tab order ---------- */
+function OrderDemo(){
+  var rev=useSaved("ord-rev",false),f=useState(null);
+  var links=["Work","About","Contact","Blog"];
+  return h("div",{className:"wide demo2"},
+    h("div",{className:"stack ord"},
+      h("nav",{"aria-label":"Order demo"},h("ul",{style:{flexDirection:rev[0]?"row-reverse":"row",justifyContent:"flex-start"}},
+        links.map(function(l,i){return h("li",{key:l},h("a",{href:"#",onClick:stop,onFocus:function(){f[1](i)},onBlur:function(){f[1](null)}},h("span",{className:"num","aria-hidden":"true"},i+1),l))}))),
+      h("p",{className:"focusline","aria-live":"polite"},f[0]==null?"Click just above the row, then press Tab.":"Focus: "+links[f[0]]+", stop "+(f[0]+1)+" of 4"),
+      p("The numbers show the source order, which is the order Tab follows.","lbl")),
+    h("div",{className:"stack"},
+      h(Toggle,{label:"flex-direction: row-reverse",on:rev[0],set:rev[1]}),
+      h(Code,{lines:["nav ul {","  display: flex;","  flex-direction: "+(rev[0]?"row-reverse":"row")+";","}"],hl:[2]}),
+      p(rev[0]?"Looks right to left, tabs left to right: focus jumps backwards.":"Visual order and tab order agree.","lbl")));
+}
+
+Deck.start([
+/* ================= Opening ================= */
+{id:"cover",sec:"Opening",title:"Components and layout",
+ notes:"Week 49, Friday. Yesterday Johannes covered consistency and design systems, then composition and layout, and in the afternoon everyone built a small component set in Figma and wireframed a homepage with auto layout. Today we turn that into CSS: components as classes, design tokens as custom properties, the rest of Flexbox, and CSS Grid. This afternoon you build the homepage.",
+ render:function(){return h(P.TitleSlide,{title:["Components","and layout"],subtitle:"Custom properties, components, Flexbox and Grid",meta:"David · KD401B HT26 · Week 49"})}},
+
+{id:"today",sec:"Opening",title:"Today",
+ notes:"The plan. Before the break: how Figma's auto layout and components map onto CSS, a quick box model refresher, and the harder parts of Flexbox. After the break: CSS Grid for the project cards, and the accessibility checks that layout can break. Then the afternoon brief.",
+ render:function(n){return h(P.ContentSlide,{title:"Today",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    h(P.Card,{title:"Before the break"},h("ol",null,
+      h("li",null,"From Figma to CSS"),
+      h("li",null,"The box model, quickly"),
+      h("li",null,"Flexbox, the harder parts"))),
+    h(P.Card,{title:"After the break"},h("ol",{start:4},
+      h("li",null,"CSS Grid"),
+      h("li",null,"Focus and order"),
+      h("li",null,"This afternoon")))))}},
+
+{id:"hook",sec:"Opening",title:"Yesterday you designed this",
+ notes:"A drawing of what yesterday's exercise asked for: a homepage with a header, the chip filter, a project grid and a contact row. The demos today use the course's A3 example; TODO (David): switch to the A3 Example Figma file here if it has been updated with the components and layout. Point at each part and name the tool: the header is a Flexbox row, the chips a Flexbox row that wraps, the project cards a Grid, the page itself a column. Ask: who has their Figma frame open?",
+ render:function(n){return h(P.FigureSlide,{title:["Yesterday you designed this.","Today you build it."],number:n,footer:FOOT,
+   figure:h(HomeDesign),caption:"Figure 1. A homepage like Thursday's, drawn as a Figma frame."},
+  h("ul",{className:"steps"},
+    h("li",null,"Header: a Flexbox row"),
+    h("li",null,"Chips: a row that wraps"),
+    h("li",null,"Projects: a Grid"),
+    h("li",null,"The page: a column of sections")))}},
+
+/* ================= From Figma to CSS ================= */
+{id:"fig2css",sec:"From Figma to CSS",title:"From Figma to CSS",
+ notes:"Auto layout in Figma is Flexbox with a different vocabulary. Once you see the mapping, you can read your own Figma file as CSS.",
+ render:function(){return h(P.SectionSlide,{title:["From Figma","to CSS"],tone:"teal",footer:FOOT})}},
+
+{id:"chip-css",sec:"From Figma to CSS",title:"Auto layout is Flexbox",demo:"Figma to CSS",ex:"Match the settings",
+ notes:"Students can click through this on their laptops. The panel is a drawing of Figma's auto layout settings for the chip; TODO (David): show the real panel in the A3 Example Figma file alongside if you have it. Click each row: direction becomes display: flex plus flex-direction (horizontal is row, vertical is column). Spacing between items becomes gap. Padding stays padding, in the same order as Figma: top/bottom, then left/right. Alignment becomes align-items (across the row) and justify-content (along the row); for a chip, centring vertically is align-items: center. Corner radius is border-radius. Figma works in pixels; in CSS we use rem, so 8 becomes 0.5rem and 16 becomes 1rem.",
+ render:function(n){return h(P.ContentSlide,{title:"Auto layout is Flexbox",number:n,footer:FOOT},h(FigmaToCss))}},
+
+{id:"variants",sec:"From Figma to CSS",title:"A component is a class, a variant is a state",demo:"Chip states",
+ notes:"In Figma, the chip is a component and selected/unselected are variants. In CSS, the component is a class you can reuse: .chip. A variant becomes either a modifier class (.is-selected) or, better when it reflects real state, an attribute selector. Last week the chips were checkboxes, and the browser tracks checked for you: input:checked + .chip. If your chips are buttons instead, the state lives in aria-pressed, and a few lines of JavaScript toggle it. That's the same filter code from last week, plus one line. Style the attribute, not a separate class, so what you see and what a screen reader hears can't drift apart. Click the chips: they're real buttons with aria-pressed.",
+ render:function(n){return h(P.ContentSlide,{title:"A component is a class, a variant is a state",tone:"plum",number:n,footer:FOOT},
+  h("div",{className:"wide stack"},
+    h("div",{className:"page"},h(VariantDemo)),
+    h("div",{className:"grid2",style:{gridTemplateColumns:"auto minmax(0,1fr)"}},
+      code("style.css",".chip { … }\ninput:checked + .chip { … }\n.chip[aria-pressed=\"true\"] { … }"),
+      code("script.js","chip.addEventListener(\"click\", () => {\n  const on = chip.getAttribute(\"aria-pressed\");\n  chip.setAttribute(\"aria-pressed\",\n    on === \"true\" ? \"false\" : \"true\");\n});"))))}},
+
+{id:"tokens",sec:"From Figma to CSS",title:"Styles become custom properties",demo:"Tokens",ex:"Change a token",
+ notes:"In week 46 we put the colour palette in custom properties. Today the same for everything else Thursday's design system named: spacing, radius, and colour pairs. Drag --space and --radius: every chip, the card and the button change together. That's the point of a design system: change it once. The accent is a pair: background and the text colour that goes on it. Define them together and check their contrast once, in DevTools, and every component that uses the pair is fine. The pair points at colours from your own palette, the custom properties you made in week 46. This deck works the same way: every colour is a token, and T swaps the whole set.",
+ render:function(n){return h(P.ContentSlide,{title:"Styles become custom properties",number:n,footer:FOOT},h(TokensDemo))}},
+
+/* ================= Box model ================= */
+{id:"box-recap",sec:"Box model",title:"The box model, quickly",
+ notes:"Recap from last week. Every element is a box: content, padding, border, margin. With the default box-sizing, width is the content only, so adding padding or a border makes the box wider than you said. border-box includes padding and border in the width, so width means what it says. Put the rule at the top of your stylesheet once. Ask: who added it last week?",
+ render:function(n){return h(P.ContentSlide,{title:"The box model, quickly",tone:"teal",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    card("Every box has",h("ol",null,
+      h("li",null,"Content"),h("li",null,"Padding: inside the border"),h("li",null,"Border"),h("li",null,"Margin: outside the border"))),
+    h("div",{className:"stack"},
+      code("style.css","*, *::before, *::after {\n  box-sizing: border-box;\n}"),
+      p(["With ",c("border-box"),", ",c("width")," includes padding and border. Widths add up."]))))}},
+
+{id:"margin-gap",sec:"Box model",title:"Margin or gap",demo:"Margin or gap",
+ notes:"Switch between the two. With margin-bottom on every item, the last one also pushes away, and you get leftover space at the end of the container (the pink below Contact). You then need :last-child rules to remove it. gap belongs to the container and only puts space between items. Rule of thumb: gap between items inside a flex or grid container, margin mostly between sections or around things that aren't in a flex container. Johannes's spacing scale from yesterday is what goes into the gap values.",
+ render:function(n){return h(P.ContentSlide,{title:"Margin or gap",number:n,footer:FOOT,aside:"Use gap inside a flex or grid container. Use margin mostly between sections.",asideTitle:"Rule"},h(MarginGap))}},
+
+/* ================= Flexbox ================= */
+{id:"flexbox",sec:"Flexbox",title:"Flexbox, the harder parts",
+ notes:"Last week: display flex, direction, gap, wrap. Today: aligning, growing and nesting.",
+ render:function(){return h(P.SectionSlide,{title:["Flexbox, the","harder parts"],tone:"pink",footer:FOOT})}},
+
+{id:"header",sec:"Flexbox",title:"The header: logo left, nav right",demo:"Header",ex:"Lay out the header",
+ notes:"Live-code this in VS Code first if you prefer, then use the slide. Students try the buttons on their laptops. justify-content works along the direction of the row: start, centre, the space between, end. space-between puts the logo on the left and the nav on the right, which is what most headers want. align-items works across the row: stretch (the default) makes both as tall as the header; center lines them up through the middle. Common mistake: trying to move the nav right with margin-left in pixels. It breaks as soon as the window changes width.",
+ render:function(n){return h(P.ContentSlide,{title:"The header: logo left, nav right",tone:"plum",number:n,footer:FOOT},h(HeaderDemo))}},
+
+{id:"wrap",sec:"Flexbox",title:"A chip row that wraps",demo:"Wrap",
+ notes:"Recap from last week, now with six chips. Without wrap, the chips are squeezed and then spill out of the container. With wrap, they move to the next line, and gap spaces the lines too. Drag the width.",
+ render:function(n){return h(P.ContentSlide,{title:"A chip row that wraps",number:n,footer:FOOT},h(WrapDemo))}},
+
+{id:"grow",sec:"Flexbox",title:"flex: 1 or a fixed width",demo:"flex: 1",ex:"Grow the field",
+ notes:"The contact form's email field and its Send button on one row. Try each setting and drag the container width. With nothing set, the field is as wide as its content wants. With a fixed width, it stays 300px however wide the row is. flex: 1 means: take whatever space is left. The button keeps its own width, the field fills the rest, at any window size. This is the usual pattern for a search field or a newsletter signup. Common mistake: width: 100% on the field in a flex row, which squeezes the button.",
+ render:function(n){return h(P.ContentSlide,{title:[[c("flex: 1"),", or a fixed width"]],tone:"teal",number:n,footer:FOOT},h(GrowDemo))}},
+
+{id:"nest",sec:"Flexbox",title:"A row inside a column",demo:"Nesting",
+ notes:"Layouts are boxes in boxes. The project card is a column: image, title, text, footer. The footer is a row: tag on the left, link on the right, with space-between, the same as the header. Any flex item can itself be a flex container. When a layout looks hard, find the columns and rows and draw boxes around them, the way you did with auto layout frames in Figma.",
+ render:function(n){return h(P.ContentSlide,{title:"A row inside a column",number:n,footer:FOOT},h(NestDemo))}},
+
+{id:"break",sec:"Break",title:"Break",
+ notes:"Break. After it: CSS Grid.",
+ render:function(){return h(P.SectionSlide,{title:["Break"],tone:"plum",footer:"Next: CSS Grid"})}},
+
+/* ================= CSS Grid ================= */
+{id:"grid",sec:"CSS Grid",title:"CSS Grid",
+ notes:"Flexbox handles one direction at a time. For the project cards we want rows and columns that line up, which is what Grid is for.",
+ render:function(){return h(P.SectionSlide,{title:["CSS Grid"],tone:"ink",footer:FOOT})}},
+
+{id:"grid-demo",sec:"CSS Grid",title:"Cards that reflow on their own",demo:"Grid",ex:"Resize the grid",
+ notes:"Drag the container width, or resize your browser window with the same CSS in your own page. The number of columns changes without a single media query: as many columns as fit, none narrower than 16rem, sharing the leftover space equally. On the slide, 16rem is drawn larger than on a normal page, so the column counts differ from your laptop. Also show it in VS Code and the browser if there's time: DevTools has a Grid badge that overlays the lines.",
+ render:function(n){return h(P.ContentSlide,{title:"Cards that reflow on their own",number:n,footer:FOOT},h(GridDemo))}},
+
+{id:"grid-parts",sec:"CSS Grid",title:"Reading the line",
+ notes:"Read it from the inside out. minmax(16rem, 1fr): a column is at least 16rem and at most one share of the free space. auto-fill: make as many columns as fit. repeat: apply that to every column. 1fr is one fraction of the space that's left, so all columns are equal. Pick the 16rem from your Figma card's narrowest sensible width. Students only need to change that number.",
+ render:function(n){return h(P.ContentSlide,{title:"Reading the line",tone:"plum",number:n,footer:FOOT},
+  h("div",{className:"wide stack"},
+    code("style.css","grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));"),
+    h("dl",{className:"parts"},
+      h("dt",null,"minmax(16rem, 1fr)"),h("dd",null,"Each column is at least 16rem, at most one share"),
+      h("dt",null,"auto-fill"),h("dd",null,"As many columns as fit"),
+      h("dt",null,"repeat(…)"),h("dd",null,"The same rule for every column"),
+      h("dt",null,"1fr"),h("dd",null,"One fraction of the space left over"))))}},
+
+{id:"flex-or-grid",sec:"CSS Grid",title:"Flexbox or Grid",
+ notes:"A rule of thumb, not a law. Flexbox for one direction: a header, a chip row, a form row, the inside of a card. Grid when things should line up in two directions: the project cards. They combine: the grid places the cards, Flexbox lays out each card's insides. Ask: what in your Figma frame is a grid? Usually only the project cards.",
+ render:function(n){return h(P.ContentSlide,{title:"Flexbox or Grid",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    solid("Flexbox: one direction",h("ul",null,
+      h("li",null,"The header"),h("li",null,"The chip row"),h("li",null,"The form row"),h("li",null,"Inside each card")),"teal"),
+    solid("Grid: two directions",h("ul",null,
+      h("li",null,"The project cards"),h("li",null,"Rows and columns that line up"),h("li",null,"Each card still uses Flexbox inside")),"plum")))}},
+
+/* ================= Focus and order ================= */
+{id:"a11y",sec:"Focus and order",title:"Focus and order",
+ notes:"Two accessibility checks that belong to CSS. Both connect to Thursday's point: accessibility built into the design system, not added at the end.",
+ render:function(){return h(P.SectionSlide,{title:["Focus","and order"],tone:"plum",footer:FOOT})}},
+
+{id:"focus",sec:"Focus and order",title:"Every component gets a focus style",demo:"Focus styles",ex:"Tab through it",
+ notes:"Students do this on their laptops. With 'none', click in the page and Tab: you can't see where you are. That's outline: none with nothing in its place, still one of the most common bugs, often copied from a reset stylesheet. With 'own', each component has a :focus-visible style. :focus-visible shows the ring when the keyboard is used and not on every mouse click, so there's no reason to remove it. Make the focus style part of the component, like its hover and selected states. If you have a Figma variant for focus, this is where it goes.",
+ render:function(n){return h(P.ContentSlide,{title:"Every component gets a focus style",number:n,footer:FOOT},h(FocusDemo))}},
+
+{id:"order",sec:"Focus and order",title:"Keep visual order and tab order the same",demo:"Order",ex:"Reverse the nav",
+ notes:"Click just above the nav, then Tab through it. Then turn on row-reverse and Tab again. Visually the links now run Blog, Contact, About, Work, but focus still goes Work, About, Contact, Blog, so it jumps backwards across the screen. The order property does the same. Screen readers also read in source order. If you want things in a different order, change the HTML, not the CSS. Check this afternoon: Tab through your page and see if focus moves the way you read.",
+ render:function(n){return h(P.ContentSlide,{title:"Keep visual order and tab order the same",tone:"teal",number:n,footer:FOOT},h(OrderDemo))}},
+
+/* ================= Wrap-up ================= */
+{id:"afternoon",sec:"Wrap-up",title:"This afternoon",
+ notes:"Individual work, sitting together; the TAs are there. Build yesterday's homepage in the portfolio repository. No new design work: use the Figma frames from yesterday. The full brief is on Canvas. Chips: if they're checkboxes, style :checked; if they're buttons, extend last week's JavaScript to toggle aria-pressed. Commit and push as you go, not just at the end.",
+ render:function(n){return h(P.ContentSlide,{title:"This afternoon: build yesterday's homepage",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    h("div",{className:"stack"},
+      h(P.Card,{interactive:true,className:"linkcard fill-teal"},
+        link(CANVAS_EX,"The brief, on Canvas"),
+        p("Steps, deliverables and the stretch goal")),
+      h(P.Alert,{tone:"info",title:"Use Thursday's work"},"Your Figma components and homepage frame. No new design.")),
+    h("ol",{className:"steps"},
+      h("li",null,"Chip, button and card as classes"),
+      h("li",null,"Header and chip row with Flexbox"),
+      h("li",null,"Project cards with Grid"),
+      h("li",null,"Space the sections: ",c("gap")," and margin"),
+      h("li",null,"Tab through: focus and order"))))}},
+
+{id:"deliverables",sec:"Wrap-up",title:"Done when",
+ notes:"The deliverables from the brief. The screenshot side by side with the Figma desktop frame is how you check your own work: where do they differ, and why? Mobile is a stretch goal and not required for the portfolio. Helping a classmate counts.",
+ render:function(n){return h(P.ContentSlide,{title:"Done when",tone:"plum",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    h(P.Card,{title:"Deliverables"},h("ul",null,
+      h("li",null,"The homepage layout, pushed"),
+      h("li",null,"A screenshot next to your Figma frame"),
+      h("li",null,"Chip states match your variants"))),
+    h(P.Card,{title:"Going further"},h("ul",null,
+      h("li",null,"The mobile layout, from Thursday's frame"),
+      h("li",null,"Help a classmate")))))}},
+
+{id:"tag",sec:"Wrap-up",title:"End of the week: tag v0.4",
+ notes:"Same as the last three weeks. Merge your branch into main first if you used one, then the annotated tag with the message Layout, and push the tag by name. Check that v0.4 appears under Tags on GitHub.",
+ render:function(n){return h(P.ContentSlide,{title:"End of the week: tag it",tone:"teal",number:n,footer:FOOT},
+  h("div",{className:"wide grid2"},
+    code("Terminal",'git add .\ngit commit -m "Build homepage layout"\ngit push\n\ngit tag -a v0.4 -m "Layout"\ngit push origin v0.4'),
+    h("div",{className:"stack"},
+      p("Your portfolio at the end of week 49."),
+      h(P.Alert,{tone:"info",title:"Working on a branch?"},"Merge it into main before you tag."))))}}
+]);
+})();
+</script>
+</body>
+</html>
